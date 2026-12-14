@@ -122,73 +122,71 @@ if ($response === false) {
         <option value="">All Subjects</option>
         <?php foreach ($subjects as $sub): ?>
             <option value="<?= $sub['id'] ?>" <?= ($subject_id == $sub['id']) ? 'selected' : '' ?>>
-            <?= htmlspecialchars($sub['name']) ?>
-            </option>
-                <?php endforeach; ?>
-            </select>
-        </div>
-        <div class="col-md-3">
-            <select name="level" class="form-select">
-                <option value="">All Levels</option>
-                <?php
-                $levels = ['Primary', 'Lower Secondary (Form 1-3)', 'Upper Secondary (SPM)', 'Pre-University'];
-                foreach ($levels as $lvl):
-                ?>
-                    <option value="<?= $lvl ?>" <?= ($level === $lvl) ? 'selected' : '' ?>><?= $lvl ?></option>
-                <?php endforeach; ?>
-            </select>
-        </div>
-        <div class="col-md-2">
-            <select name="sort" class="form-select">
-                <option value="newest" <?= ($sort === 'newest') ? 'selected' : '' ?>>Sort: Newest</option>
-                <option value="oldest" <?= ($sort === 'oldest') ? 'selected' : '' ?>>Sort: Oldest</option>
-                <option value="title_asc" <?= ($sort === 'title_asc') ? 'selected' : '' ?>>Title: A - Z</option>
-                <option value="title_desc" <?= ($sort === 'title_desc') ? 'selected' : '' ?>>Title: Z - A</option>
-            </select>
-        </div>
-        <div class="col-md-2 d-flex gap-1">
-            <button type="submit" class="btn btn-primary w-100">Apply</button>
-            <a href="resources.php" class="btn btn-outline-secondary">Reset</a>
-        </div>
+        <?= htmlspecialchars($sub['name']) ?>
+    </option>
+        <?php endforeach; ?>
+    </select>
     </div>
+    <div class="col-md-3">
+        <select name="level" class="form-select">
+        <option value="">All Levels</option>
+    <?php
+    $levels = ['Primary', 'Lower Secondary (Form 1-3)', 'Upper Secondary (SPM)', 'Pre-University'];
+    foreach ($levels as $lvl):
+    ?>
+    <option value="<?= $lvl ?>" <?= ($level === $lvl) ? 'selected' : '' ?>><?= $lvl ?></option>
+    <?php endforeach; ?>
+</select>
+</div>
+    <div class="col-md-2">
+    <select name="sort" class="form-select">
+    <option value="newest" <?= ($sort === 'newest') ? 'selected' : '' ?>>Sort: Newest</option>
+    <option value="oldest" <?= ($sort === 'oldest') ? 'selected' : '' ?>>Sort: Oldest</option>
+    <option value="title_asc" <?= ($sort === 'title_asc') ? 'selected' : '' ?>>Title: A - Z</option>
+    <option value="title_desc" <?= ($sort === 'title_desc') ? 'selected' : '' ?>>Title: Z - A</option>
+    </select>
+    </div>
+    <div class="col-md-2 d-flex gap-1">
+    <button type="submit" class="btn btn-primary w-100">Apply</button>
+    <a href="resources.php" class="btn btn-outline-secondary">Reset</a>
+</div>
+</div>
 </form>
 
-<!-- Senarai Bahan Pembelajaran -->
 <div class="row g-3 mb-5">
     <?php if ($resources->num_rows > 0): ?>
         <?php while ($res = $resources->fetch_assoc()): ?>
-            <div class="col-md-6">
-                <div class="card h-100 shadow-sm">
-                    <div class="card-body">
-                        <div class="d-flex justify-content-between mb-2">
-                            <span class="badge bg-info text-dark"><?= htmlspecialchars($res['subject_name']) ?></span>
-                            <span class="badge bg-secondary"><?= htmlspecialchars($res['level']) ?></span>
-                        </div>
-                        <h5 class="card-title"><?= htmlspecialchars($res['title']) ?></h5>
-                        <p class="card-text text-muted small"><?= nl2br(htmlspecialchars($res['description'])) ?></p>
-                        <p class="small text-secondary mb-0">Shared by: <strong><?= htmlspecialchars($res['author_name']) ?></strong></p>
-                    </div>
-                    <div class="card-footer bg-white d-flex justify-content-between align-items-center">
-                        <a href="<?= htmlspecialchars($res['link']) ?>" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-primary">Open Material</a>
+    <div class="col-md-6">
+    <div class="card h-100 shadow-sm">
+    <div class="card-body">
+    <div class="d-flex justify-content-between mb-2">
+        <span class="badge bg-info text-dark"><?= htmlspecialchars($res['subject_name']) ?></span>
+        <span class="badge bg-secondary"><?= htmlspecialchars($res['level']) ?></span>
+    </div>
+<h5 class="card-title"><?= htmlspecialchars($res['title']) ?></h5>
+    <p class="card-text text-muted small"><?= nl2br(htmlspecialchars($res['description'])) ?></p>
+    <p class="small text-secondary mb-0">Shared by: <strong><?= htmlspecialchars($res['author_name']) ?></strong></p>
+    </div>
+    <div class="card-footer bg-white d-flex justify-content-between align-items-center">
+    <a href="<?= htmlspecialchars($res['link']) ?>" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-primary">Open Material</a>
                         
-                        <?php if ($_SESSION['role'] === 'admin' || ($_SESSION['role'] === 'tutor' && $res['user_id'] == $_SESSION['user_id'])): ?>
-                            <div>
-                                <a href="edit_resource.php?id=<?= $res['id'] ?>" class="btn btn-sm btn-warning">Edit</a>
-                                <a href="delete_resource.php?id=<?= $res['id'] ?>" class="btn btn-sm btn-danger" onclick="return confirm('Are you sure you want to delete this resource?');">Delete</a>
-                            </div>
-                        <?php endif; ?>
-                    </div>
-                </div>
-            </div>
-        <?php endwhile; ?>
-    <?php else: ?>
-        <div class="col-12">
-            <div class="alert alert-info">No learning resources found matching your criteria.</div>
-        </div>
+    <?php if ($_SESSION['role'] === 'admin' || ($_SESSION['role'] === 'tutor' && $res['user_id'] == $_SESSION['user_id'])): ?>
+    <div>
+        <a href="edit_resource.php?id=<?= $res['id'] ?>" class="btn btn-sm btn-warning">Edit</a>
+        <a href="delete_resource.php?id=<?= $res['id'] ?>" class="btn btn-sm btn-danger" onclick="return confirm('Are you sure you want to delete this resource?');">Delete</a>
+    </div>
     <?php endif; ?>
+    </div>
+    </div>
+    </div>
+     <?php endwhile; ?>
+    <?php else: ?>
+    <div class="col-12">
+        <div class="alert alert-info">No learning resources found matching your criteria.</div>
+    </div>
+<?php endif; ?>
 </div>
 
-<!-- Bahagian Open Library API -->
 <hr class="my-4">
 <h4 class="mb-3">Recommended Reading (Open Library API — Topic: <?= htmlspecialchars($apiQuery) ?>)</h4>
 
@@ -197,24 +195,23 @@ if ($response === false) {
 <?php else: ?>
     <div class="row g-3">
         <?php foreach ($recommendedBooks as $book): ?>
-            <div class="col-md-3">
-                <div class="card h-100 border-primary">
-                    <div class="card-body">
-                        <h6 class="card-title"><?= htmlspecialchars($book['title'] ?? 'Untitled Book') ?></h6>
-                        <p class="card-text small text-muted">
-                            Author: <?= htmlspecialchars($book['author_name'][0] ?? 'Unknown') ?><br>
-                            First Published: <?= htmlspecialchars($book['first_publish_year'] ?? 'N/A') ?>
-                        </p>
-                    </div>
-                    <?php if (!empty($book['key'])): ?>
-                        <div class="card-footer bg-white">
-                            <a href="https://openlibrary.org<?= htmlspecialchars($book['key']) ?>" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-link p-0">View on Open Library &rarr;</a>
-                        </div>
-                    <?php endif; ?>
-                </div>
-            </div>
-        <?php endforeach; ?>
+        <div class="col-md-3">
+        <div class="card h-100 border-primary">
+        <div class="card-body">
+    <h6 class="card-title"><?= htmlspecialchars($book['title'] ?? 'Untitled Book') ?></h6>
+        <p class="card-text small text-muted">
+        Author: <?= htmlspecialchars($book['author_name'][0] ?? 'Unknown') ?><br>
+        First Published: <?= htmlspecialchars($book['first_publish_year'] ?? 'N/A') ?>
+        </p>
+        </div>
+        <?php if (!empty($book['key'])): ?>
+        <div class="card-footer bg-white">
+        <a href="https://openlibrary.org<?= htmlspecialchars($book['key']) ?>" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-link p-0">View on Open Library &rarr;</a>
+    </div>
+        <?php endif; ?>
+    </div>
+    </div>
+    <?php endforeach; ?>
     </div>
 <?php endif; ?>
-
 <?php include 'config/includes/footer.php'; ?>
