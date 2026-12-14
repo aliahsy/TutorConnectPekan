@@ -27,6 +27,7 @@ if (!defined('BASE_URL')) {
       <ul class="navbar-nav ms-auto">
         <li class="nav-item"><a class="nav-link" href="<?= BASE_URL ?>/index.php">Home</a></li>
         <?php if (isset($_SESSION['user_id'])): ?>
+          <li class="nav-item"><a class="nav-link" href="<?= BASE_URL ?>/resources.php">Learning Resources</a></li>
           <?php if (($_SESSION['role'] ?? '') === 'student'): ?>
             <li class="nav-item"><a class="nav-link" href="<?= BASE_URL ?>/help_requests.php">My Requests</a></li>
             <li class="nav-item"><a class="nav-link" href="<?= BASE_URL ?>/help_request_add.php">New Request</a></li>
