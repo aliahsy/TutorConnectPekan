@@ -129,7 +129,7 @@ include 'config/includes/header.php';
           <th>Status</th>
           <th>Admin note</th>
           <th>Date</th>
-          <th style="width:150px">Actions</th>
+          <th style="width:220px">Actions</th>
         </tr>
       </thead>
       <tbody>
@@ -141,13 +141,14 @@ include 'config/includes/header.php';
           <td><?= htmlspecialchars($r['admin_note'] ?? '-') ?></td>
           <td><?= date('d M Y', strtotime($r['created_at'])) ?></td>
           <td>
+            <a href="help_request_videos.php?id=<?= $r['id'] ?>" class="btn btn-sm btn-outline-primary mb-1">Videos</a>
             <?php if ($r['status'] === 'pending'): ?>
-              <a href="help_request_edit.php?id=<?= $r['id'] ?>" class="btn btn-sm btn-outline-secondary">Edit</a>
+              <a href="help_request_edit.php?id=<?= $r['id'] ?>" class="btn btn-sm btn-outline-secondary mb-1">Edit</a>
               <form method="post" class="d-inline"
                     onsubmit="return confirm('Delete this request? This cannot be undone.');">
                 <input type="hidden" name="action" value="delete">
                 <input type="hidden" name="id" value="<?= $r['id'] ?>">
-                <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                <button type="submit" class="btn btn-sm btn-outline-danger mb-1">Delete</button>
               </form>
             <?php else: ?>
               <span class="text-muted">Locked</span>
