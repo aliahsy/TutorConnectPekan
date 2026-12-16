@@ -28,9 +28,14 @@ if (!defined('BASE_URL')) {
         <li class="nav-item"><a class="nav-link" href="<?= BASE_URL ?>/index.php">Home</a></li>
         <?php if (isset($_SESSION['user_id'])): ?>
           <li class="nav-item"><a class="nav-link" href="<?= BASE_URL ?>/resources.php">Learning Resources</a></li>
+          <li class="nav-item"><a class="nav-link" href="<?= BASE_URL ?>/sessions.php">Sessions</a></li>
           <?php if (($_SESSION['role'] ?? '') === 'student'): ?>
             <li class="nav-item"><a class="nav-link" href="<?= BASE_URL ?>/help_requests.php">My Requests</a></li>
             <li class="nav-item"><a class="nav-link" href="<?= BASE_URL ?>/help_request_add.php">New Request</a></li>
+            <li class="nav-item"><a class="nav-link" href="<?= BASE_URL ?>/my_bookings.php">My Bookings</a></li>
+          <?php endif; ?>
+          <?php if (in_array(($_SESSION['role'] ?? ''), ['tutor', 'admin'], true)): ?>
+            <li class="nav-item"><a class="nav-link" href="<?= BASE_URL ?>/session_add.php">New Session</a></li>
           <?php endif; ?>
           <?php if (($_SESSION['role'] ?? '') === 'admin'): ?>
             <li class="nav-item"><a class="nav-link" href="<?= BASE_URL ?>/admin_dashboard.php">Dashboard</a></li>
