@@ -17,3 +17,33 @@ body {
   color: #0d6efd;
   margin-bottom: 1rem;
 }
+
+.map-picker,
+.map-view {
+  width: 100%;
+  border: 1px solid #ced4da;
+  border-radius: 0.5rem;
+  background-color: #e9ecef;
+}
+
+.map-picker {
+  height: 320px;
+}
+
+.map-view {
+  height: 360px;
+}
+
+@media (max-width: 575.98px) {
+  .map-picker {
+    height: 240px;
+  }
+
+  .map-view {
+    height: 260px;
+  }
+}
+
+.leaflet-container {
+  font-family: inherit;
+}

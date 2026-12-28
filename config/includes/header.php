@@ -15,6 +15,10 @@ if (!defined('BASE_URL')) {
   <title><?= $pageTitle ?? 'TutorConnect Pekan' ?></title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="<?= BASE_URL ?>/assets/css/style.css" rel="stylesheet">
+  <?php if (!empty($useMap)): ?>
+  <link href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" rel="stylesheet">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script>
+  <?php endif; ?>
 </head>
 <body>
 <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
