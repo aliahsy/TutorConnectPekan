@@ -76,7 +76,8 @@ foreach ($sessions as $s) {
         'location' => $s['location'] ?? '',
     ];
 }
-$useMap = !empty($mapPoints);
+$hasMapPoints = !empty($mapPoints);
+$useMap = true;
 
 // For students: which sessions has this student already booked?
 $myBooked = [];
@@ -112,16 +113,30 @@ include 'config/includes/header.php';
   <div class="alert alert-danger"><?= htmlspecialchars($_SESSION['error']); unset($_SESSION['error']); ?></div>
 <?php endif; ?>
 
-<?php if ($useMap): ?>
-  <div class="card shadow-sm mb-3">
-    <div class="card-header bg-white fw-bold">Session locations</div>
-    <div class="card-body">
-      <div id="sessionsMap" class="map-view" aria-label="Map showing session locations"></div>
+<div class="card shadow-sm mb-3">
+  <div class="card-header bg-white fw-bold">Session locations</div>
+  <div class="card-body">
+    <div class="row g-2 align-items-end mb-2">
+      <div class="col-12 col-md-8">
+        <label for="mapSearch" class="form-label mb-1">Find a place on the map</label>
+        <input type="text" id="mapSearch" class="form-control"
+               placeholder="e.g. Dewan Pekan or pusat aktiviti pelajar" autocomplete="off">
+      </div>
+      <div class="col-12 col-md-4 d-flex gap-2">
+        <button type="button" id="mapFind" class="btn btn-outline-primary flex-fill">Find on map</button>
+        <button type="button" id="mapReset" class="btn btn-outline-secondary flex-fill">All sessions</button>
+      </div>
     </div>
+    <p class="small text-muted mb-2" id="mapSearchStatus" role="status" aria-live="polite">
+      <?php if ($hasMapPoints): ?>
+        Type a place and press "Find on map".
+      <?php else: ?>
+        No sessions have a map pin yet. You can still search for a place.
+      <?php endif; ?>
+    </p>
+    <div id="sessionsMap" class="map-view" aria-label="Map of session locations"></div>
   </div>
-<?php elseif (!empty($sessions)): ?>
-  <div class="alert alert-info">No sessions have a map pin yet. Tutors can add one when creating or editing a session.</div>
-<?php endif; ?>
+</div>
 
 <form method="get" class="card card-body shadow-sm mb-3">
   <div class="row g-2">
@@ -198,7 +213,12 @@ include 'config/includes/header.php';
           <td><?= htmlspecialchars($s['tutor_name']) ?></td>
           <td><?= date('d M Y, g:i A', strtotime($s['date_time'])) ?></td>
           <td><span class="badge text-bg-<?= $modeBadge[$s['mode']] ?>"><?= $s['mode'] === 'in-person' ? 'In-person' : 'Online' ?></span></td>
-          <td><?= htmlspecialchars($s['location'] ?: '-') ?></td>
+          <td>
+            <?= htmlspecialchars($s['location'] ?: '-') ?>
+            <?php if (!empty($s['location']) && $s['mode'] === 'in-person'): ?>
+              <button type="button" class="btn btn-link btn-sm p-0 ms-1" data-map-location="<?= htmlspecialchars($s['location'], ENT_QUOTES) ?>">Find on map</button>
+            <?php endif; ?>
+          </td>
           <td><?= (int)$s['booked'] ?> / <?= (int)$s['capacity'] ?></td>
           <td><span class="badge text-bg-<?= $statusBadge[$eff] ?>"><?= ucfirst($eff) ?></span></td>
           <td>
@@ -242,14 +262,28 @@ include 'config/includes/header.php';
 <script>
 document.addEventListener('DOMContentLoaded', function () {
   var el = document.getElementById('sessionsMap');
+  var statusEl = document.getElementById('mapSearchStatus');
+  var findBtn = document.getElementById('mapFind');
+  var resetBtn = document.getElementById('mapReset');
+  var searchInput = document.getElementById('mapSearch');
+  var rowButtons = document.querySelectorAll('[data-map-location]');
+
   if (!el || typeof L === 'undefined') {
+    if (statusEl) {
+      statusEl.textContent = 'The map could not load. Check your internet connection and reload.';
+    }
+    if (findBtn) findBtn.disabled = true;
+    if (resetBtn) resetBtn.disabled = true;
+    if (searchInput) searchInput.disabled = true;
+    rowButtons.forEach(function (b) { b.disabled = true; });
     return;
   }
 
   var points = <?= json_encode($mapPoints, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
   var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var home = [3.5, 103.4];
 
-  var map = L.map(el, { scrollWheelZoom: false, zoomAnimation: !reduceMotion });
+  var map = L.map(el, { scrollWheelZoom: false, zoomAnimation: !reduceMotion }).setView(home, 9);
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 19,
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
@@ -273,11 +307,83 @@ document.addEventListener('DOMContentLoaded', function () {
     bounds.push([p.lat, p.lng]);
   });
 
-  if (bounds.length === 1) {
-    map.setView(bounds[0], 14);
-  } else if (bounds.length > 1) {
-    map.fitBounds(bounds, { padding: [24, 24] });
+  var searchMarker = null;
+
+  function showAll() {
+    if (searchMarker) {
+      map.removeLayer(searchMarker);
+      searchMarker = null;
+    }
+    if (bounds.length === 1) {
+      map.setView(bounds[0], 13);
+    } else if (bounds.length > 1) {
+      map.fitBounds(bounds, { padding: [24, 24] });
+    } else {
+      map.setView(home, 9);
+    }
   }
+
+  function searchPlace(q) {
+    if (q.length < 3) {
+      statusEl.textContent = 'Type at least 3 characters.';
+      searchInput.focus();
+      return;
+    }
+    findBtn.disabled = true;
+    statusEl.textContent = 'Looking up "' + q + '"...';
+    fetch('geocode.php?q=' + encodeURIComponent(q), { headers: { 'Accept': 'application/json' } })
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        if (!data || !data.ok) {
+          statusEl.textContent = (data && data.error) ? data.error : 'Could not find that place.';
+          return;
+        }
+        var point = [data.lat, data.lng];
+        if (searchMarker) {
+          searchMarker.setLatLng(point);
+        } else {
+          searchMarker = L.circleMarker(point, {
+            radius: 9, color: '#0d6efd', weight: 3, fillColor: '#0d6efd', fillOpacity: 0.2
+          }).addTo(map);
+        }
+        map.setView(point, 15);
+        searchMarker.bindPopup('Search result: ' + esc(data.label || q)).openPopup();
+        statusEl.textContent = 'Showing: ' + (data.label || q);
+      })
+      .catch(function () {
+        statusEl.textContent = 'Could not reach the map service. Check your internet connection.';
+      })
+      .then(function () {
+        findBtn.disabled = false;
+      });
+  }
+
+  showAll();
+
+  findBtn.addEventListener('click', function () {
+    searchPlace(searchInput.value.trim());
+  });
+
+  searchInput.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      searchPlace(searchInput.value.trim());
+    }
+  });
+
+  resetBtn.addEventListener('click', function () {
+    statusEl.textContent = 'Showing all sessions.';
+    showAll();
+  });
+
+  rowButtons.forEach(function (b) {
+    b.addEventListener('click', function () {
+      var q = b.getAttribute('data-map-location') || '';
+      searchInput.value = q;
+      searchPlace(q);
+      el.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' });
+    });
+  });
 });
 </script>
 <?php endif; ?>
