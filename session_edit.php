@@ -9,7 +9,7 @@ $id   = (int)($_GET['id'] ?? $_POST['id'] ?? 0);
 
 // Load the session (with current number of active bookings)
 $stmt = $conn->prepare(
-    "SELECT s.id, s.tutor_id, s.subject_id, s.title, s.date_time, s.mode, s.location, s.capacity, s.status,
+    "SELECT s.id, s.tutor_id, s.subject_id, s.title, s.date_time, s.mode, s.location, s.capacity, s.status, s.lat, s.lng,
             (SELECT COUNT(*) FROM bookings b WHERE b.session_id = s.id AND b.status = 'booked') AS booked
      FROM sessions s WHERE s.id = ?"
 );
@@ -41,6 +41,8 @@ $date_time  = date('Y-m-d\TH:i', strtotime($session['date_time']));
 $mode       = $session['mode'];
 $location   = $session['location'] ?? '';
 $capacity   = (string)$session['capacity'];
+$lat        = $session['lat'] !== null ? (string)$session['lat'] : '';
+$lng        = $session['lng'] !== null ? (string)$session['lng'] : '';
 $booked     = (int)$session['booked'];
 
 $subjects = [];
@@ -56,6 +58,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $mode       = $_POST['mode'] ?? 'online';
     $location   = trim($_POST['location'] ?? '');
     $capacity   = trim($_POST['capacity'] ?? '');
+    $lat        = trim($_POST['lat'] ?? '');
+    $lng        = trim($_POST['lng'] ?? '');
 
     $tlen = mb_strlen($title);
     if ($title === '') {
@@ -108,6 +112,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     }
 
+    // Optional map pin
+    $latVal = null;
+    $lngVal = null;
+    if ($lat !== '' || $lng !== '') {
+        if (!is_numeric($lat) || !is_numeric($lng)) {
+            $errors['coords'] = 'The map pin is invalid. Click the map again to set it.';
+        } else {
+            $latVal = (float)$lat;
+            $lngVal = (float)$lng;
+            if ($latVal < -90 || $latVal > 90 || $lngVal < -180 || $lngVal > 180) {
+                $errors['coords'] = 'The map pin is outside the valid range.';
+            }
+        }
+    }
+
     if (empty($errors)) {
         $cap = (int)$capacity;
         $date_time_sql = $dt->format('Y-m-d H:i:s');
@@ -115,10 +134,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         $stmt = $conn->prepare(
             "UPDATE sessions
-             SET subject_id = ?, title = ?, date_time = ?, mode = ?, location = ?, capacity = ?, status = ?
+             SET subject_id = ?, title = ?, date_time = ?, mode = ?, location = ?, capacity = ?, status = ?, lat = ?, lng = ?
              WHERE id = ?"
         );
-        $stmt->bind_param("issssisi", $sid, $title, $date_time_sql, $mode, $location, $cap, $newStatus, $id);
+        $stmt->bind_param("issssisidd", $sid, $title, $date_time_sql, $mode, $location, $cap, $newStatus, $latVal, $lngVal, $id);
         if ($stmt->execute()) {
             $stmt->close();
             $_SESSION['success'] = 'Session updated successfully.';
@@ -131,6 +150,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $pageTitle = 'Edit Session - TutorConnect Pekan';
+$useMap = true;
 include 'config/includes/header.php';
 ?>
 
@@ -204,6 +224,24 @@ include 'config/includes/header.php';
         </div>
       </div>
 
+      <div class="mb-3">
+        <span class="form-label d-block">Pin on map <span class="text-muted">(optional)</span></span>
+        <div class="d-flex flex-wrap gap-2 mb-2">
+          <button type="button" id="findLocation" class="btn btn-outline-primary btn-sm">Find location on map</button>
+          <button type="button" id="clearLocation" class="btn btn-outline-secondary btn-sm">Remove pin</button>
+        </div>
+        <p class="small text-muted mb-2" id="mapStatus" role="status" aria-live="polite">
+          Type a location above and click "Find location on map", or click the map to place a pin.
+        </p>
+        <div id="sessionMap" class="map-picker" aria-label="Map for choosing the session location"></div>
+        <p class="small text-muted mt-2 mb-0" id="coordReadout">No pin placed.</p>
+        <input type="hidden" name="lat" id="lat" value="<?= htmlspecialchars($lat) ?>">
+        <input type="hidden" name="lng" id="lng" value="<?= htmlspecialchars($lng) ?>">
+        <?php if (isset($errors['coords'])): ?>
+          <div class="text-danger small mt-1"><?= htmlspecialchars($errors['coords']) ?></div>
+        <?php endif; ?>
+      </div>
+
       <button type="submit" class="btn btn-primary">Save Changes</button>
       <a href="sessions.php" class="btn btn-outline-secondary">Cancel</a>
     </form>
@@ -233,6 +271,99 @@ document.getElementById('sessionForm').addEventListener('submit', function (e) {
   setInvalid(capacity, capacity.value === '' || capacity.value < 1 || capacity.value > 100);
 
   if (!ok) e.preventDefault();
+});
+</script>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var mapEl = document.getElementById('sessionMap');
+  if (!mapEl || typeof L === 'undefined') {
+    return;
+  }
+
+  var latInput = document.getElementById('lat');
+  var lngInput = document.getElementById('lng');
+  var statusEl = document.getElementById('mapStatus');
+  var readout = document.getElementById('coordReadout');
+  var findBtn = document.getElementById('findLocation');
+  var clearBtn = document.getElementById('clearLocation');
+  var locationInput = document.getElementById('location');
+
+  var startLat = parseFloat(latInput.value);
+  var startLng = parseFloat(lngInput.value);
+  var hasStart = !isNaN(startLat) && !isNaN(startLng);
+  var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  var map = L.map(mapEl, { scrollWheelZoom: false, zoomAnimation: !reduceMotion })
+    .setView(hasStart ? [startLat, startLng] : [3.5, 103.4], hasStart ? 15 : 7);
+
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19,
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+  }).addTo(map);
+
+  var marker = null;
+
+  function setPin(lat, lng, zoom) {
+    if (marker) {
+      marker.setLatLng([lat, lng]);
+    } else {
+      marker = L.marker([lat, lng]).addTo(map);
+    }
+    if (zoom) {
+      map.setView([lat, lng], 15);
+    }
+    latInput.value = lat.toFixed(6);
+    lngInput.value = lng.toFixed(6);
+    readout.textContent = 'Pin at ' + lat.toFixed(6) + ', ' + lng.toFixed(6);
+  }
+
+  if (hasStart) {
+    setPin(startLat, startLng, 15);
+  }
+
+  map.on('click', function (e) {
+    setPin(e.latlng.lat, e.latlng.lng);
+    statusEl.textContent = 'Pin placed. Click the map again to move it.';
+  });
+
+  clearBtn.addEventListener('click', function () {
+    if (marker) {
+      map.removeLayer(marker);
+      marker = null;
+    }
+    latInput.value = '';
+    lngInput.value = '';
+    readout.textContent = 'No pin placed.';
+    statusEl.textContent = 'Pin removed.';
+  });
+
+  findBtn.addEventListener('click', function () {
+    var q = locationInput.value.trim();
+    if (q.length < 3) {
+      statusEl.textContent = 'Type at least 3 characters in the location field first.';
+      locationInput.focus();
+      return;
+    }
+    findBtn.disabled = true;
+    statusEl.textContent = 'Looking up "' + q + '"...';
+    fetch('geocode.php?q=' + encodeURIComponent(q), { headers: { 'Accept': 'application/json' } })
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        if (!data || !data.ok) {
+          statusEl.textContent = (data && data.error) ? data.error : 'Could not find that location.';
+          return;
+        }
+        setPin(data.lat, data.lng, 15);
+        statusEl.textContent = 'Found: ' + (data.label || q);
+      })
+      .catch(function () {
+        statusEl.textContent = 'Could not reach the map service. Check your internet connection.';
+      })
+      .then(function () {
+        findBtn.disabled = false;
+      });
+  });
 });
 </script>
 

@@ -19,7 +19,7 @@ $subject = $_GET['subject_id'] ?? '';
 $mode    = $_GET['mode'] ?? '';
 $status  = $_GET['status'] ?? '';
 
-$sql = "SELECT s.id, s.title, s.date_time, s.mode, s.location, s.capacity, s.status, s.tutor_id,
+$sql = "SELECT s.id, s.title, s.date_time, s.mode, s.location, s.capacity, s.status, s.tutor_id, s.lat, s.lng,
                sub.name AS subject_name, u.name AS tutor_name,
                (SELECT COUNT(*) FROM bookings b WHERE b.session_id = s.id AND b.status = 'booked') AS booked
         FROM sessions s
@@ -60,6 +60,24 @@ $stmt->execute();
 $sessions = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
 $stmt->close();
 
+// Points for the overview map. Cancelled sessions and sessions without a pin are skipped.
+$mapPoints = [];
+foreach ($sessions as $s) {
+    if ($s['lat'] === null || $s['lng'] === null || $s['status'] === 'cancelled') {
+        continue;
+    }
+    $mapPoints[] = [
+        'lat'      => (float)$s['lat'],
+        'lng'      => (float)$s['lng'],
+        'title'    => $s['title'],
+        'subject'  => $s['subject_name'],
+        'when'     => date('d M Y, g:i A', strtotime($s['date_time'])),
+        'mode'     => $s['mode'],
+        'location' => $s['location'] ?? '',
+    ];
+}
+$useMap = !empty($mapPoints);
+
 // For students: which sessions has this student already booked?
 $myBooked = [];
 if ($role === 'student') {
@@ -92,6 +110,17 @@ include 'config/includes/header.php';
 <?php endif; ?>
 <?php if (!empty($_SESSION['error'])): ?>
   <div class="alert alert-danger"><?= htmlspecialchars($_SESSION['error']); unset($_SESSION['error']); ?></div>
+<?php endif; ?>
+
+<?php if ($useMap): ?>
+  <div class="card shadow-sm mb-3">
+    <div class="card-header bg-white fw-bold">Session locations</div>
+    <div class="card-body">
+      <div id="sessionsMap" class="map-view" aria-label="Map showing session locations"></div>
+    </div>
+  </div>
+<?php elseif (!empty($sessions)): ?>
+  <div class="alert alert-info">No sessions have a map pin yet. Tutors can add one when creating or editing a session.</div>
 <?php endif; ?>
 
 <form method="get" class="card card-body shadow-sm mb-3">
@@ -207,6 +236,50 @@ include 'config/includes/header.php';
       </tbody>
     </table>
   </div>
+<?php endif; ?>
+
+<?php if ($useMap): ?>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var el = document.getElementById('sessionsMap');
+  if (!el || typeof L === 'undefined') {
+    return;
+  }
+
+  var points = <?= json_encode($mapPoints, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
+  var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  var map = L.map(el, { scrollWheelZoom: false, zoomAnimation: !reduceMotion });
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19,
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+  }).addTo(map);
+
+  function esc(value) {
+    return String(value === null || value === undefined ? '' : value).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  var bounds = [];
+  points.forEach(function (p) {
+    var marker = L.marker([p.lat, p.lng]).addTo(map);
+    var parts = ['<strong>' + esc(p.title) + '</strong>', esc(p.subject), esc(p.when)];
+    parts.push(esc(p.mode === 'in-person' ? 'In-person' : 'Online'));
+    if (p.location) {
+      parts.push(esc(p.location));
+    }
+    marker.bindPopup(parts.join('<br>'));
+    bounds.push([p.lat, p.lng]);
+  });
+
+  if (bounds.length === 1) {
+    map.setView(bounds[0], 14);
+  } else if (bounds.length > 1) {
+    map.fitBounds(bounds, { padding: [24, 24] });
+  }
+});
+</script>
 <?php endif; ?>
 
 <?php include 'config/includes/footer.php'; ?>
