@@ -113,31 +113,6 @@ include 'config/includes/header.php';
   <div class="alert alert-danger"><?= htmlspecialchars($_SESSION['error']); unset($_SESSION['error']); ?></div>
 <?php endif; ?>
 
-<div class="card shadow-sm mb-3">
-  <div class="card-header bg-white fw-bold">Session locations</div>
-  <div class="card-body">
-    <div class="row g-2 align-items-end mb-2">
-      <div class="col-12 col-md-8">
-        <label for="mapSearch" class="form-label mb-1">Find a place on the map</label>
-        <input type="text" id="mapSearch" class="form-control"
-               placeholder="e.g. Dewan Pekan or pusat aktiviti pelajar" autocomplete="off">
-      </div>
-      <div class="col-12 col-md-4 d-flex gap-2">
-        <button type="button" id="mapFind" class="btn btn-outline-primary flex-fill">Find on map</button>
-        <button type="button" id="mapReset" class="btn btn-outline-secondary flex-fill">All sessions</button>
-      </div>
-    </div>
-    <p class="small text-muted mb-2" id="mapSearchStatus" role="status" aria-live="polite">
-      <?php if ($hasMapPoints): ?>
-        Type a place and press "Find on map".
-      <?php else: ?>
-        No sessions have a map pin yet. You can still search for a place.
-      <?php endif; ?>
-    </p>
-    <div id="sessionsMap" class="map-view" aria-label="Map of session locations"></div>
-  </div>
-</div>
-
 <form method="get" class="card card-body shadow-sm mb-3">
   <div class="row g-2">
     <div class="col-md-3">
@@ -257,6 +232,31 @@ include 'config/includes/header.php';
     </table>
   </div>
 <?php endif; ?>
+
+<div class="card shadow-sm mt-3 mb-0">
+  <div class="card-header bg-white fw-bold">Session locations</div>
+  <div class="card-body">
+    <div class="row g-2 align-items-end mb-2">
+      <div class="col-12 col-md-8">
+        <label for="mapSearch" class="form-label mb-1">Find a place on the map</label>
+        <input type="text" id="mapSearch" class="form-control"
+               placeholder="e.g. Dewan Pekan or pusat aktiviti pelajar" autocomplete="off">
+      </div>
+      <div class="col-12 col-md-4 d-flex gap-2">
+        <button type="button" id="mapFind" class="btn btn-outline-primary flex-fill">Find on map</button>
+        <button type="button" id="mapReset" class="btn btn-outline-secondary flex-fill">All sessions</button>
+      </div>
+    </div>
+    <p class="small text-muted mb-2" id="mapSearchStatus" role="status" aria-live="polite">
+      <?php if ($hasMapPoints): ?>
+        Type a place and press "Find on map".
+      <?php else: ?>
+        No sessions have a map pin yet. You can still search for a place.
+      <?php endif; ?>
+    </p>
+    <div id="sessionsMap" class="map-view" aria-label="Map of session locations"></div>
+  </div>
+</div>
 
 <?php if ($useMap): ?>
 <script>
