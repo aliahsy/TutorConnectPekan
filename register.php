@@ -73,28 +73,74 @@ include 'config/includes/header.php';
             </div>
         <?php endif; ?>
 
-        <form method="POST" action="register.php">
+        <form method="POST" action="register.php" id="registerForm" novalidate>
             <div class="mb-3">
-                <label class="form-label">Full Name</label>
-                <input type="text" name="name" class="form-control" value="<?= htmlspecialchars($name) ?>" required>
+                <label for="name" class="form-label">Full Name</label>
+                <input type="text" name="name" id="name" class="form-control" value="<?= htmlspecialchars($name) ?>" required>
+                <div class="invalid-feedback">Please enter your name.</div>
             </div>
             <div class="mb-3">
-                <label class="form-label">Email</label>
-                <input type="email" name="email" class="form-control" value="<?= htmlspecialchars($email) ?>" required>
+                <label for="email" class="form-label">Email</label>
+                <input type="email" name="email" id="email" class="form-control" value="<?= htmlspecialchars($email) ?>" required>
+                <div class="invalid-feedback">Please enter a valid email address.</div>
             </div>
             <div class="mb-3">
-                <label class="form-label">Password (min 6 characters)</label>
-                <input type="password" name="password" class="form-control" minlength="6" required>
+                <label for="password" class="form-label">Password (min 6 characters)</label>
+                <input type="password" name="password" id="password" class="form-control" minlength="6" required>
+                <div class="invalid-feedback">Password must be at least 6 characters.</div>
             </div>
             <div class="mb-3">
-                <label class="form-label">Register As</label>
-                <select name="role" class="form-select" required>
+                <label for="role" class="form-label">Register As</label>
+                <select name="role" id="role" class="form-select" required>
                     <option value="student" <?= $role === 'student' ? 'selected' : '' ?>>Student</option>
                     <option value="tutor" <?= $role === 'tutor' ? 'selected' : '' ?>>Volunteer Tutor</option>
                 </select>
+                <div class="invalid-feedback">Please choose a valid role.</div>
             </div>
             <button type="submit" class="btn btn-primary w-100">Register</button>
         </form>
+
+        <script>
+        document.getElementById('registerForm').addEventListener('submit', function (e) {
+            var name = document.getElementById('name');
+            var email = document.getElementById('email');
+            var password = document.getElementById('password');
+            var role = document.getElementById('role');
+            var ok = true;
+
+            if (name.value.trim() === '') {
+                name.classList.add('is-invalid');
+                ok = false;
+            } else {
+                name.classList.remove('is-invalid');
+            }
+
+            if (email.value.trim() === '' || !email.checkValidity()) {
+                email.classList.add('is-invalid');
+                ok = false;
+            } else {
+                email.classList.remove('is-invalid');
+            }
+
+            if (password.value.length < 6) {
+                password.classList.add('is-invalid');
+                ok = false;
+            } else {
+                password.classList.remove('is-invalid');
+            }
+
+            if (role.value !== 'student' && role.value !== 'tutor') {
+                role.classList.add('is-invalid');
+                ok = false;
+            } else {
+                role.classList.remove('is-invalid');
+            }
+
+            if (!ok) {
+                e.preventDefault();
+            }
+        });
+        </script>
         <p class="mt-3 text-center">Already have an account? <a href="login.php">Login here</a></p>
     </div>
 </div>
