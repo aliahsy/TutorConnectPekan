@@ -55,17 +55,45 @@ include 'config/includes/header.php';
             <div class="alert alert-danger"><?= htmlspecialchars($error) ?></div>
         <?php endif; ?>
 
-        <form method="POST" action="login.php">
+        <form method="POST" action="login.php" id="loginForm" novalidate>
             <div class="mb-3">
-                <label class="form-label">Email</label>
-                <input type="email" name="email" class="form-control" value="<?= htmlspecialchars($email) ?>" required>
+                <label for="email" class="form-label">Email</label>
+                <input type="email" name="email" id="email" class="form-control" value="<?= htmlspecialchars($email) ?>" required>
+                <div class="invalid-feedback">Please enter a valid email address.</div>
             </div>
             <div class="mb-3">
-                <label class="form-label">Password</label>
-                <input type="password" name="password" class="form-control" required>
+                <label for="password" class="form-label">Password</label>
+                <input type="password" name="password" id="password" class="form-control" required>
+                <div class="invalid-feedback">Please enter your password.</div>
             </div>
             <button type="submit" class="btn btn-primary w-100">Login</button>
         </form>
+
+        <script>
+        document.getElementById('loginForm').addEventListener('submit', function (e) {
+            var email = document.getElementById('email');
+            var password = document.getElementById('password');
+            var ok = true;
+
+            if (email.value.trim() === '' || !email.checkValidity()) {
+                email.classList.add('is-invalid');
+                ok = false;
+            } else {
+                email.classList.remove('is-invalid');
+            }
+
+            if (password.value === '') {
+                password.classList.add('is-invalid');
+                ok = false;
+            } else {
+                password.classList.remove('is-invalid');
+            }
+
+            if (!ok) {
+                e.preventDefault();
+            }
+        });
+        </script>
         <p class="mt-3 text-center">Don't have an account? <a href="register.php">Register here</a></p>
     </div>
 </div>
